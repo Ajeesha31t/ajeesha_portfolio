@@ -1,0 +1,17 @@
+node_modules/
+.wrangler/
+.tmp/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+coverage/
+playwright-report/
+test-results/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.log
+wrangler-state-backup/
