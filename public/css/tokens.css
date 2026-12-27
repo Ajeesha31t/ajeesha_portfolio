@@ -1,0 +1,62 @@
+:root {
+  /* Final Approved Orange, Peach, Charcoal & Warm White Palette */
+  --orange: #FF803B;
+  --deep-orange: #EF681F;
+  --orange-accessible: #C94A0A;
+  --peach: #FFB46D;
+  --background: #FAF8F6;
+  --charcoal: #171717;
+  --charcoal-soft: #222222;
+  --surface: #FFFFFF;
+  --primary-text: #171717;
+  --secondary-text: #595754;
+  --border: #E6E0D8;
+
+  /* Semantic Aliases (keep admin & shared components compatible) */
+  --color-primary: var(--orange);
+  --color-primary-accessible: var(--orange-accessible);
+  --color-primary-hover: #AE3E06;
+  --color-bg: var(--background);
+  --color-surface: var(--surface);
+  --color-text: var(--primary-text);
+  --color-text-secondary: var(--secondary-text);
+  --color-accent-soft: #FFEAD5;
+  --color-border: var(--border);
+  --color-danger: #B42318;
+  --color-danger-bg: #FEF3F2;
+  --color-success: #067647;
+  --color-success-bg: #ECFDF3;
+
+  /* Typography */
+  --font-heading: 'Plus Jakarta Sans', 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 8px rgba(23, 23, 23, 0.06);
+  --shadow-md: 0 14px 36px rgba(23, 23, 23, 0.1);
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 180ms;
+  --duration-base: 300ms;
+
+  /* Layout */
+  --container-max: 1220px;
+  --header-height: 84px;
+}

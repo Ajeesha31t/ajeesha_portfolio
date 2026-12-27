@@ -1,0 +1,9 @@
+name = "ajeesha-portfolio"
+compatibility_date = "2025-04-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ajeesha-portfolio-db"
+database_id = "REPLACE_WITH_CLIENT_D1_DATABASE_ID"
+migrations_dir = "migrations"

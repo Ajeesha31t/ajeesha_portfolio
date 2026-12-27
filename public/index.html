@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ajeesha A. — AI &amp; Data Science Portfolio</title>
+  <!--SEO_META-->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/fonts.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Charcoal Cinematic Opening Intro (max ~2s, once per session, skippable) -->
+  <div id="opening-overlay" class="opening-overlay opening-overlay--charcoal" aria-hidden="true" hidden>
+    <div class="opening-inner">
+      <div class="opening-mask">
+        <span class="opening-monogram">
+          <span class="opening-letter">A</span><span class="opening-dot">.</span>
+        </span>
+      </div>
+      <div class="opening-rule" aria-hidden="true"></div>
+      <button type="button" id="skip-intro-btn" class="skip-intro-btn">Skip intro</button>
+    </div>
+  </div>
+
+  <!-- Floating Charcoal Pill Navbar (evenly distributed, no centered A. logo/dividers) -->
+  <header class="site-header" id="site-header">
+    <div class="container header-pill-wrap">
+      <div class="nav-pill-bar">
+        <nav class="pill-nav-even" aria-label="Primary navigation">
+          <a href="/" class="pill-nav-link" data-route="/" data-link>Home</a>
+          <a href="/about" class="pill-nav-link" data-route="/about" data-link>About</a>
+          <a href="/projects" class="pill-nav-link" data-route="/projects" data-link>Projects</a>
+          <a href="/skills" class="pill-nav-link" data-route="/skills" data-link>Skills</a>
+          <a href="/contact" class="pill-nav-link" data-route="/contact" data-link>Contact</a>
+        </nav>
+
+        <span class="mobile-nav-brand">Ajeesha A<span class="pill-brand-dot">.</span></span>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          id="nav-toggle"
+          aria-expanded="false"
+          aria-controls="mobile-nav-drawer"
+          aria-label="Toggle navigation menu"
+        >
+          <span class="nav-toggle-bar"></span>
+          <span class="nav-toggle-bar"></span>
+          <span class="nav-toggle-bar"></span>
+        </button>
+      </div>
+
+      <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile navigation">
+        <a href="/" class="pill-nav-link" data-route="/" data-link>Home</a>
+        <a href="/about" class="pill-nav-link" data-route="/about" data-link>About</a>
+        <a href="/projects" class="pill-nav-link" data-route="/projects" data-link>Projects</a>
+        <a href="/skills" class="pill-nav-link" data-route="/skills" data-link>Skills</a>
+        <a href="/contact" class="pill-nav-link" data-route="/contact" data-link>Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <div id="app-root" class="app-root">
+      <section class="page-loading container" aria-live="polite">
+        <div class="skeleton-hero"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a href="/" class="brand-monogram" data-link>A<span class="accent-dot">.</span></a>
+        <p class="footer-tagline" id="footer-tagline">Turning data into intelligence.</p>
+      </div>
+
+      <div class="footer-links-grid">
+        <div class="footer-col">
+          <h2 class="footer-heading">Explore</h2>
+          <ul class="footer-list">
+            <li><a href="/about" data-link>About</a></li>
+            <li><a href="/projects" data-link>Projects</a></li>
+            <li><a href="/skills" data-link>Skills</a></li>
+            <li><a href="/journey" data-link>Education &amp; Experience</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Work &amp; Info</h2>
+          <ul class="footer-list">
+            <li><a href="/research" data-link>Research</a></li>
+            <li><a href="/certifications" data-link>Certifications &amp; Achievements</a></li>
+            <li><a href="/contact" data-link>Contact</a></li>
+            <li><a href="/privacy" data-link>Privacy Policy</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Connect</h2>
+          <ul class="footer-list" id="footer-social-list">
+            <li><a href="mailto:ajeesha.a31t@gmail.com">ajeesha.a31t@gmail.com</a></li>
+            <li><a href="https://github.com/Ajeesha31t" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+            <li><a href="https://www.linkedin.com/in/ajeesha31t/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; <span id="footer-year"></span> Ajeesha A. All rights reserved.</p>
+      <p class="footer-meta">M.Sc. Artificial Intelligence · Bengaluru, India</p>
+    </div>
+  </footer>
+
+  <script src="/vendor/gsap.min.js" defer></script>
+  <script src="/vendor/ScrollTrigger.min.js" defer></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

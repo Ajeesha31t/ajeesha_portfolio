@@ -1,0 +1,42 @@
+{
+  "name": "ajeesha-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dynamic AI & Data Science Portfolio for Ajeesha A.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev public --local --persist-to=.wrangler/state",
+    "dev:vercel": "node scripts/dev-vercel.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local --persist-to=.wrangler/state",
+    "db:migrate:turso": "node scripts/migrate-d1-to-turso.mjs",
+    "media:migrate:blob": "node scripts/migrate-media-to-blob.mjs",
+    "db:seed:local": "node scripts/seed.mjs --local",
+    "db:admin:init": "node scripts/init-admin.mjs --local",
+    "build": "node scripts/build.mjs",
+    "lint": "eslint public functions api scripts tests",
+    "format:check": "prettier --check \"public/**/*.{html,css,js}\" \"functions/**/*.js\" \"api/**/*.js\" \"scripts/**/*.mjs\" \"tests/**/*.js\"",
+    "test:unit": "vitest run --project unit --coverage",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "test:vercel-e2e": "node scripts/run-vercel-e2e.mjs",
+    "test:all": "npm run lint && npm run test:unit && npm run test:integration && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.51.1",
+    "@vitest/coverage-v8": "^3.1.1",
+    "eslint": "^9.24.0",
+    "prettier": "^3.5.3",
+    "vitest": "^3.1.1",
+    "wrangler": "^4.10.0"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/manrope": "^5.3.2",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@libsql/client": "^0.18.0",
+    "@vercel/blob": "^3.0.1",
+    "gsap": "^3.12.7",
+    "three": "^0.188.0"
+  }
+}
