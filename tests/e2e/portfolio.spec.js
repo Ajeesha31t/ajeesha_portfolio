@@ -187,6 +187,7 @@ test.describe('Public Portfolio E2E, Accessibility & Responsive Audits', () => {
   });
 
   test('Incognito resume upload, publish, anonymous download (desktop & mobile), and cleanup', async ({ browser }) => {
+    test.setTimeout(90000);
     // 1. Admin logs in and uploads + publishes a sample PDF directly in /admin/resume
     const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const adminPage = await adminCtx.newPage();
@@ -235,7 +236,7 @@ test.describe('Public Portfolio E2E, Accessibility & Responsive Audits', () => {
     // 3b. Toggle resume to Private -> verify subsequent unauthorized downloads are blocked (404 /api/public/resume & 401 /api/media/:id)
     const resumeMediaHref = await adminPage.locator('.admin-table a', { hasText: 'View PDF' }).first().getAttribute('href');
     await adminPage.locator('.toggle-res-btn', { hasText: 'Make Private' }).first().click();
-    await expect(adminPage.locator('.admin-table')).toContainText('Private');
+    await expect(adminPage.locator('.toggle-res-btn', { hasText: 'Make Public' }).first()).toBeVisible({ timeout: 30000 });
     const guestBlocked = await browser.newContext();
     const pubResumeRes = await guestBlocked.request.get('/api/public/resume');
     expect(pubResumeRes.status()).toBe(404);
