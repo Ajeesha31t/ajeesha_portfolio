@@ -18,7 +18,7 @@ export function createMediaStore(env = {}) {
       ...(!token && oidcToken ? { oidcToken } : {}),
       ...(storeId ? { storeId } : {}),
     };
-    const defaultAccess = (env.VERCEL_BLOB_ACCESS || 'public').trim().toLowerCase() === 'private' ? 'private' : 'public';
+    const defaultAccess = (env.BLOB_ACCESS || 'private').trim().toLowerCase() === 'public' ? 'public' : 'private';
 
     return {
       provider: 'vercel_blob',
