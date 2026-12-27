@@ -12,6 +12,7 @@
     "media:migrate:blob": "node scripts/migrate-media-to-blob.mjs",
     "db:seed:local": "node scripts/seed.mjs --local",
     "db:admin:init": "node scripts/init-admin.mjs --local",
+    "db:admin:reset:turso": "node scripts/reset-turso-admin.mjs",
     "build": "node scripts/build.mjs",
     "lint": "eslint public functions api scripts tests",
     "format:check": "prettier --check \"public/**/*.{html,css,js}\" \"functions/**/*.js\" \"api/**/*.js\" \"scripts/**/*.mjs\" \"tests/**/*.js\"",

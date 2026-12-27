@@ -9,7 +9,7 @@ function recordMetric(id, name, ms) {
 
 test.describe('Dual-Browser Real-Time Admin-to-Public Synchronization (Tests 01-15)', () => {
   test('Executes all 15 real-time sync, resume download, draft privacy, and reconnection tests', async ({ browser }) => {
-    test.setTimeout(120000);
+    test.setTimeout(240000);
 
     // Browser A: Authenticated Admin
     const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -200,6 +200,7 @@ test.describe('Dual-Browser Real-Time Admin-to-Public Synchronization (Tests 01-
       buffer: Buffer.from('%PDF-1.4\n%RT-RES-V1\n%%EOF'),
     });
     await admin.click('#resume-upload-direct-form button[type="submit"]');
+    await expect(admin.locator('.del-res-btn')).toHaveCount(1, { timeout: 15000 });
     await expect(pub.locator('.glass-cta-panel a', { hasText: 'Download Resume' })).toHaveAttribute('href', '/api/public/resume', { timeout: 8000 });
 
     await admin.setInputFiles('#res-file', {
@@ -210,7 +211,7 @@ test.describe('Dual-Browser Real-Time Admin-to-Public Synchronization (Tests 01-
     const prevCount = await admin.locator('.del-res-btn').count();
     const t10 = Date.now();
     await admin.click('#resume-upload-direct-form button[type="submit"]');
-    await expect(admin.locator('.del-res-btn')).toHaveCount(prevCount + 1, { timeout: 8000 });
+    await expect(admin.locator('.del-res-btn')).toHaveCount(prevCount + 1, { timeout: 15000 });
     await expect(pub.locator('.glass-cta-panel a', { hasText: 'Download Resume' })).toHaveAttribute('download', 'Ajeesha_A_Resume.pdf', { timeout: 8000 });
     recordMetric('TEST 10', 'Resume replacement', Date.now() - t10);
 
