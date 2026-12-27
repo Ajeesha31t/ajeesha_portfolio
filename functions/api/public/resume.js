@@ -51,7 +51,9 @@ export async function onRequestGet({ request, env }) {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': disposition,
-        'Cache-Control': 'no-cache, must-revalidate',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'CDN-Cache-Control': 'no-store',
+        'Vercel-CDN-Cache-Control': 'no-store',
         ...buildSecurityHeaders(false),
       },
     });

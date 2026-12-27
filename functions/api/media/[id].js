@@ -46,10 +46,8 @@ export async function onRequestGet({ request, env, params }) {
       ? `attachment; filename="${row.filename}"`
       : `inline; filename="${row.filename}"`;
 
-    const cacheControl =
-      row.is_private || row.mime_type === 'application/pdf'
-        ? 'no-store'
-        : 'no-cache, must-revalidate';
+    const isSensitive = Boolean(row.is_private || row.mime_type === 'application/pdf');
+    const cacheControl = isSensitive ? 'no-store, no-cache, must-revalidate' : 'no-cache, must-revalidate';
 
     return new Response(bytes, {
       status: 200,
@@ -57,6 +55,7 @@ export async function onRequestGet({ request, env, params }) {
         'Content-Type': row.mime_type,
         'Content-Disposition': disposition,
         'Cache-Control': cacheControl,
+        ...(isSensitive ? { 'CDN-Cache-Control': 'no-store', 'Vercel-CDN-Cache-Control': 'no-store' } : {}),
         ...buildSecurityHeaders(false),
       },
     });

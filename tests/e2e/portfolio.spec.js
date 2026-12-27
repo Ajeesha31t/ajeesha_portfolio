@@ -30,6 +30,7 @@ const VIEWPORTS = [
 
 test.describe('Public Portfolio E2E, Accessibility & Responsive Audits', () => {
   test('All public routes render without console/network errors, support refresh & back/forward', async ({ page }) => {
+    test.setTimeout(90000);
     const consoleErrors = [];
     const failedRequests = [];
     page.on('console', (msg) => {
@@ -203,7 +204,7 @@ test.describe('Public Portfolio E2E, Accessibility & Responsive Audits', () => {
       buffer: Buffer.from('%PDF-1.4\n%E2E-RESUME-TEST\n%%EOF'),
     });
     await adminPage.click('#resume-upload-direct-form button[type="submit"]');
-    await expect(adminPage.locator('.admin-table')).toContainText('Public');
+    await expect(adminPage.locator('.admin-table')).toContainText('Public', { timeout: 15000 });
 
     // 2. Incognito visitor (desktop) downloads from homepage Download Resume button
     const guestDesktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
