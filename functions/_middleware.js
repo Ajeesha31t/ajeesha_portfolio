@@ -6,40 +6,40 @@ const STATIC_EXT_RE = /\.(css|js|mjs|png|jpg|jpeg|webp|svg|ico|woff2?|json|xml|t
 
 const ROUTE_META = {
   '/': {
-    title: 'Ajeesha A. — AI & Data Science Portfolio',
-    description: 'Turning data into intelligence. Portfolio of Ajeesha A., M.Sc. Artificial Intelligence student specializing in Machine Learning, Data Science, and AI Data Quality.',
+    title: 'Ajeesha A — AI & Data Science Portfolio',
+    description: 'Turning data into intelligence. Portfolio of Ajeesha A, M.Sc. Artificial Intelligence student specializing in Machine Learning, Data Science, and AI Data Quality.',
   },
   '/about': {
-    title: 'About — Ajeesha A.',
+    title: 'About — Ajeesha A',
     description: 'Postgraduate Artificial Intelligence student with practical experience in AI data annotation, prompt evaluation, data quality checks, and Python-based machine learning.',
   },
   '/projects': {
-    title: 'Projects — Ajeesha A.',
+    title: 'Projects — Ajeesha A',
     description: 'Selected AI, Machine Learning, Climate Data Science, and Hackathon projects by Ajeesha A.',
   },
   '/skills': {
-    title: 'Technical Skills — Ajeesha A.',
+    title: 'Technical Skills — Ajeesha A',
     description: 'AI & Machine Learning, AI Data & Quality, Programming & Data Science, Frameworks, Web, and Developer Tools.',
   },
   '/journey': {
-    title: 'Education & Experience — Ajeesha A.',
-    description: 'Academic background and professional experience of Ajeesha A. across AI data annotation, R&D, and machine learning.',
+    title: 'Education & Experience — Ajeesha A',
+    description: 'Academic background and professional experience of Ajeesha A across AI data annotation, R&D, and machine learning.',
   },
   '/research': {
-    title: 'Research — Ajeesha A.',
+    title: 'Research — Ajeesha A',
     description: 'Ongoing academic research in climate-driven atmospheric pollution connectivity and machine learning clustering.',
   },
   '/certifications': {
-    title: 'Certifications & Achievements — Ajeesha A.',
+    title: 'Certifications & Achievements — Ajeesha A',
     description: 'Verified certifications, workshops, hackathons, and academic achievements of Ajeesha A.',
   },
   '/contact': {
-    title: 'Contact — Ajeesha A.',
-    description: 'Connect with Ajeesha A. for AI/ML, Data Science, and Data Analytics internship opportunities.',
+    title: 'Contact — Ajeesha A',
+    description: 'Connect with Ajeesha A for AI/ML, Data Science, and Data Analytics internship opportunities.',
   },
   '/privacy': {
-    title: 'Privacy Policy — Ajeesha A.',
-    description: 'Privacy and data handling policy for Ajeesha A.’s portfolio website.',
+    title: 'Privacy Policy — Ajeesha A',
+    description: 'Privacy and data handling policy for Ajeesha A’s portfolio website.',
   },
 };
 
@@ -65,7 +65,7 @@ export async function onRequest(context) {
 
   let html = await assetResponse.text();
   let status = 200;
-  let title = 'Ajeesha A. — AI & Data Science Portfolio';
+  let title = 'Ajeesha A — AI & Data Science Portfolio';
   let description = ROUTE_META['/'].description;
   let robots = isAdminRoute ? 'noindex, nofollow' : 'index, follow';
   const canonical = `${url.origin}${path === '/' ? '' : path}`;

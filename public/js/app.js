@@ -1,4 +1,4 @@
-import { apiGet, apiPost, escapeHtml, safeHref } from './utils.js';
+import { alignClass, apiGet, apiPost, escapeHtml, renderBrandLogoHtml, safeHref } from './utils.js';
 import {
   animateHeroEntrance,
   animatePageReveal,
@@ -49,7 +49,7 @@ function syncHomeLive(boot, featuredProjects) {
   const resume = boot?.resume;
   if (profile) {
     const fullName = profile.full_name || 'Ajeesha A';
-    const displayName = fullName.endsWith('.') ? fullName : `${fullName}.`;
+    const displayName = fullName;
     const nameEl = document.querySelector('.hero-name-accent');
     if (nameEl) nameEl.textContent = displayName;
 
@@ -58,7 +58,10 @@ function syncHomeLive(boot, featuredProjects) {
     if (roleEl) roleEl.textContent = roleLabel === 'AI & DATA SCIENCE' ? 'AI & Data Science' : roleLabel;
 
     const tagEl = document.querySelector('.hero-callout-left .callout-text');
-    if (tagEl) tagEl.textContent = profile.tagline || 'Turning data into intelligence.';
+    if (tagEl) {
+      tagEl.textContent = profile.tagline || 'Turning data into intelligence.';
+      tagEl.className = `callout-text ${alignClass(profile.tagline_align)}`;
+    }
 
     const availEl = document.querySelector('.availability-line span:last-child');
     if (availEl) {
@@ -140,6 +143,40 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function hydrateFooter(data) {
+  const fullName = data?.profile?.full_name || 'Ajeesha A';
+  const settings = data?.settings || {};
+
+  const mobileBrand = document.getElementById('mobile-nav-brand');
+  if (mobileBrand) {
+    const logoHtml = renderBrandLogoHtml(settings, fullName, 'mobile');
+    mobileBrand.innerHTML = logoHtml
+      ? `<span class="mobile-brand-wrap">${logoHtml}<span>${escapeHtml(fullName)}</span></span>`
+      : escapeHtml(fullName);
+  }
+
+  const footerBrand = document.getElementById('footer-brand-link');
+  if (footerBrand) {
+    const logoHtml = renderBrandLogoHtml(settings, fullName, 'footer');
+    footerBrand.innerHTML = logoHtml || escapeHtml((fullName || 'A')[0].toUpperCase());
+  }
+
+  const copyName = document.getElementById('footer-copyright-name');
+  if (copyName) {
+    copyName.textContent = fullName;
+  }
+
+  const footerMeta = document.getElementById('footer-meta');
+  if (footerMeta) {
+    const deg = data?.primaryDegree || 'M.Sc. Artificial Intelligence';
+    const loc = data?.profile?.location || 'Bengaluru, India';
+    footerMeta.textContent = `${deg} · ${loc}`;
+  }
+
+  const faviconEl = document.querySelector('link[rel="icon"]');
+  if (faviconEl) {
+    faviconEl.setAttribute('href', settings?.favicon_url ? safeHref(settings.favicon_url) : '/favicon.svg');
+  }
+
   const taglineEl = document.getElementById('footer-tagline');
   if (taglineEl && data?.profile?.tagline) {
     taglineEl.textContent = data.profile.tagline;
@@ -385,13 +422,16 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
 
   try {
     const boot = await getBootstrap();
+    const siteTitle = boot.settings?.site_title || '';
+    const ownerName = boot.profile?.full_name || 'Ajeesha A';
+    const titleSuffix = siteTitle || ownerName;
 
     if (path === '/') {
       const [projRes, skillsRes] = await Promise.all([
         apiGet('/api/public/projects?featured=1&limit=6'),
         apiGet('/api/public/skills').catch(() => ({ categories: [] })),
       ]);
-      document.title = `${boot.profile?.full_name || 'Ajeesha A.'} — AI & Data Science Portfolio`;
+      document.title = siteTitle || `${ownerName} — ${boot.profile?.professional_title || 'AI & Data Science'}`;
       appRoot.innerHTML = renderHomeView({
         profile: boot.profile,
         featuredProjects: projRes.projects || [],
@@ -409,7 +449,7 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
 
     if (path === '/about') {
       const journeyRes = await apiGet('/api/public/journey');
-      document.title = `About — ${boot.profile?.full_name || 'Ajeesha A.'}`;
+      document.title = `About — ${titleSuffix}`;
       appRoot.innerHTML = renderAboutView(boot.profile, journeyRes);
       animatePageReveal();
       return;
@@ -417,7 +457,7 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
 
     if (path === '/projects') {
       const projRes = await apiGet('/api/public/projects?limit=50');
-      document.title = `Projects — ${boot.profile?.full_name || 'Ajeesha A.'}`;
+      document.title = `Projects — ${titleSuffix}`;
       appRoot.innerHTML = renderProjectsView(projRes.projects || []);
       animatePageReveal();
       return;
@@ -430,12 +470,12 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
         const res = await apiGet(
           `/api/public/projects/${encodeURIComponent(slug)}${isPreview ? '?preview=1' : ''}`
         );
-        document.title = `${res.project.title} — Ajeesha A.`;
+        document.title = `${res.project.title} — ${titleSuffix}`;
         appRoot.innerHTML = renderProjectDetailView(res.project, isPreview);
         bindProjectGalleryEvents();
         animatePageReveal();
       } catch (err) {
-        document.title = 'Project Not Found — Ajeesha A.';
+        document.title = `Project Not Found — ${titleSuffix}`;
         appRoot.innerHTML = renderNotFoundView(err.message || 'Project not found.');
       }
       return;
@@ -443,7 +483,7 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
 
     if (path === '/skills') {
       const res = await apiGet('/api/public/skills');
-      document.title = `Technical Skills — ${boot.profile?.full_name || 'Ajeesha A.'}`;
+      document.title = `Technical Skills — ${titleSuffix}`;
       appRoot.innerHTML = renderSkillsView(res.categories || []);
       animatePageReveal();
       return;
@@ -451,7 +491,7 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
 
     if (path === '/journey') {
       const res = await apiGet('/api/public/journey');
-      document.title = `Education & Experience — ${boot.profile?.full_name || 'Ajeesha A.'}`;
+      document.title = `Education & Experience — ${titleSuffix}`;
       appRoot.innerHTML = renderJourneyView(res);
       animatePageReveal();
       return;
@@ -459,7 +499,7 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
 
     if (path === '/research') {
       const res = await apiGet('/api/public/research');
-      document.title = `Research — ${boot.profile?.full_name || 'Ajeesha A.'}`;
+      document.title = `Research — ${titleSuffix}`;
       appRoot.innerHTML = renderResearchView(res.research || []);
       animatePageReveal();
       return;
@@ -467,14 +507,14 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
 
     if (path === '/certifications') {
       const res = await apiGet('/api/public/certifications');
-      document.title = `Certifications & Achievements — ${boot.profile?.full_name || 'Ajeesha A.'}`;
+      document.title = `Certifications & Achievements — ${titleSuffix}`;
       appRoot.innerHTML = renderCertificationsView(res);
       animatePageReveal();
       return;
     }
 
     if (path === '/contact') {
-      document.title = `Contact — ${boot.profile?.full_name || 'Ajeesha A.'}`;
+      document.title = `Contact — ${titleSuffix}`;
       appRoot.innerHTML = renderContactView(boot);
       bindContactEvents();
       animatePageReveal();
@@ -482,13 +522,13 @@ async function renderRoute(pathname, search = '', { isLiveUpdate = false } = {})
     }
 
     if (path === '/privacy') {
-      document.title = `Privacy Policy — ${boot.profile?.full_name || 'Ajeesha A.'}`;
+      document.title = `Privacy Policy — ${titleSuffix}`;
       appRoot.innerHTML = renderPrivacyView(boot.profile);
       animatePageReveal();
       return;
     }
 
-    document.title = 'Page Not Found — Ajeesha A.';
+    document.title = `Page Not Found — ${titleSuffix}`;
     appRoot.innerHTML = renderNotFoundView();
   } catch (err) {
     appRoot.innerHTML = `

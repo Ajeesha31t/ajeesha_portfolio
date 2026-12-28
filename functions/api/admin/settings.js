@@ -25,17 +25,48 @@ export async function onRequestPut({ request, env }) {
     'opening_animation_enabled',
     'show_resume_public',
     'contact_form_enabled',
+    'logo_media_id',
+    'logo_width',
+    'logo_height',
+    'logo_maintain_aspect',
+    'logo_alt_text',
+    'favicon_media_id',
   ]);
 
   const batch = [];
   for (const [k, v] of Object.entries(body.data)) {
-    if (allowedKeys.has(k)) {
-      batch.push(
-        env.DB.prepare(
-          "INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))"
-        ).bind(k, sanitizeText(v, 500))
-      );
+    if (!allowedKeys.has(k)) continue;
+    let val = sanitizeText(v, 500);
+    if (k === 'logo_media_id' || k === 'favicon_media_id') {
+      if (val !== '') {
+        const idNum = Number(val);
+        if (!Number.isInteger(idNum) || idNum <= 0) {
+          return errorJson(`Invalid ${k}.`, 400, 'VALIDATION_ERROR');
+        }
+        const mediaRow = await env.DB.prepare(
+          'SELECT id, mime_type, is_private FROM media WHERE id = ? LIMIT 1'
+        )
+          .bind(idNum)
+          .first();
+        if (!mediaRow || mediaRow.is_private || !String(mediaRow.mime_type).startsWith('image/')) {
+          return errorJson('Logo/favicon must be a valid public image.', 400, 'VALIDATION_ERROR');
+        }
+        val = String(idNum);
+      }
+    } else if (k === 'logo_width') {
+      const n = Number(val);
+      val = String(Number.isFinite(n) ? Math.min(240, Math.max(16, Math.round(n))) : 40);
+    } else if (k === 'logo_height') {
+      const n = Number(val);
+      val = String(Number.isFinite(n) ? Math.min(160, Math.max(16, Math.round(n))) : 40);
+    } else if (k === 'logo_maintain_aspect') {
+      val = val === 'false' || val === false ? 'false' : 'true';
     }
+    batch.push(
+      env.DB.prepare(
+        "INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))"
+      ).bind(k, val)
+    );
   }
 
   if (batch.length === 0) {

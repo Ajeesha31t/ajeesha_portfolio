@@ -1,6 +1,6 @@
 import { errorJson, json, readJsonBody } from '../../lib/http.js';
 import { bumpContentVersion, getClientIp, logAudit, requireAdmin } from '../../lib/auth.js';
-import { sanitizeText, validatePublishStatus } from '../../lib/validation.js';
+import { normalizeAlign, sanitizeText, validatePublishStatus } from '../../lib/validation.js';
 
 export async function onRequestGet({ request, env }) {
   const auth = await requireAdmin(request, env);
@@ -30,8 +30,8 @@ export async function onRequestPost({ request, env }) {
   const res = await env.DB.prepare(
     `INSERT INTO education (
       degree, institution, location, period, status_label, cgpa, percentage,
-      graduation_date, logo_media_id, certificate_media_id, description, publish_status, display_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      graduation_date, logo_media_id, certificate_media_id, description, description_align, publish_status, display_order
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       degree,
@@ -45,6 +45,7 @@ export async function onRequestPost({ request, env }) {
       d.logo_media_id ? Number(d.logo_media_id) : null,
       d.certificate_media_id ? Number(d.certificate_media_id) : null,
       sanitizeText(d.description, 1000),
+      normalizeAlign(d.description_align),
       validatePublishStatus(d.publish_status, 'published'),
       Number(d.display_order || 0)
     )
@@ -83,7 +84,7 @@ export async function onRequestPut({ request, env }) {
     `UPDATE education SET
       degree = ?, institution = ?, location = ?, period = ?, status_label = ?,
       cgpa = ?, percentage = ?, graduation_date = ?, logo_media_id = ?,
-      certificate_media_id = ?, description = ?, publish_status = ?, display_order = ?,
+      certificate_media_id = ?, description = ?, description_align = ?, publish_status = ?, display_order = ?,
       updated_at = datetime('now')
      WHERE id = ?`
   )
@@ -99,6 +100,7 @@ export async function onRequestPut({ request, env }) {
       d.logo_media_id ? Number(d.logo_media_id) : null,
       d.certificate_media_id ? Number(d.certificate_media_id) : null,
       sanitizeText(d.description, 1000),
+      normalizeAlign(d.description_align),
       validatePublishStatus(d.publish_status, 'published'),
       Number(d.display_order || 0),
       id

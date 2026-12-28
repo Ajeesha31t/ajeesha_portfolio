@@ -3,6 +3,7 @@ import { bumpContentVersion, getClientIp, logAudit, requireAdmin } from '../../l
 import {
   ensureUniqueSlug,
   isValidHttpUrl,
+  normalizeAlign,
   sanitizeText,
   validatePublishStatus,
 } from '../../lib/validation.js';
@@ -35,15 +36,16 @@ export async function onRequestPost({ request, env }) {
   const slug = await ensureUniqueSlug(env.DB, 'research', title);
   const res = await env.DB.prepare(
     `INSERT INTO research (
-      slug, title, category, summary, methodology, dataset, status_label,
+      slug, title, category, summary, summary_align, methodology, dataset, status_label,
       publication_venue, publication_url, is_published_paper, publish_status, display_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       slug,
       title,
       sanitizeText(d.category, 120),
       sanitizeText(d.summary, 3000),
+      normalizeAlign(d.summary_align),
       sanitizeText(d.methodology, 3000),
       sanitizeText(d.dataset, 300),
       sanitizeText(d.status_label || 'Ongoing Research', 80),
@@ -86,7 +88,7 @@ export async function onRequestPut({ request, env }) {
 
   await env.DB.prepare(
     `UPDATE research SET
-      title = ?, category = ?, summary = ?, methodology = ?, dataset = ?,
+      title = ?, category = ?, summary = ?, summary_align = ?, methodology = ?, dataset = ?,
       status_label = ?, publication_venue = ?, publication_url = ?,
       is_published_paper = ?, publish_status = ?, display_order = ?, updated_at = datetime('now')
      WHERE id = ?`
@@ -95,6 +97,7 @@ export async function onRequestPut({ request, env }) {
       title,
       sanitizeText(d.category, 120),
       sanitizeText(d.summary, 3000),
+      normalizeAlign(d.summary_align),
       sanitizeText(d.methodology, 3000),
       sanitizeText(d.dataset, 300),
       sanitizeText(d.status_label || 'Ongoing Research', 80),

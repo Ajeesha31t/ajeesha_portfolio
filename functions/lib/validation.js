@@ -8,6 +8,12 @@ export const ALLOWED_MIME_TYPES = new Set([
 ]);
 
 export const ALLOWED_PUBLISH_STATUSES = new Set(['draft', 'published', 'archived']);
+export const ALLOWED_ALIGNMENTS = new Set(['left', 'center', 'right', 'justify']);
+
+export function normalizeAlign(value, fallback = 'left') {
+  const clean = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return ALLOWED_ALIGNMENTS.has(clean) ? clean : fallback;
+}
 export const ALLOWED_MESSAGE_STATUSES = new Set(['unread', 'read', 'archived']);
 export const ALLOWED_ACHIEVEMENT_CATEGORIES = new Set([
   'hackathon',

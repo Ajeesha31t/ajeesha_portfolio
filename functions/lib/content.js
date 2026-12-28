@@ -11,7 +11,10 @@ export async function getPublicProfile(db) {
     location: row.location,
     availability: row.availability,
     bio_intro: row.bio_intro,
+    bio_intro_align: row.bio_intro_align || 'left',
     career_objective: row.career_objective,
+    career_objective_align: row.career_objective_align || 'left',
+    tagline_align: row.tagline_align || 'left',
     core_strengths: parseJsonArray(row.core_strengths_json, []),
     languages: parseJsonArray(row.languages_json, []),
     email: row.email,
@@ -43,7 +46,7 @@ export async function getPublicProjects(db, { featuredOnly = false, limit = 50, 
 
   const { results } = await db
     .prepare(
-      `SELECT p.id, p.slug, p.title, p.category, p.short_summary, p.project_status,
+      `SELECT p.id, p.slug, p.title, p.category, p.short_summary, p.short_summary_align, p.project_status,
               p.thumbnail_media_id, p.is_featured, p.display_order, p.created_at, p.updated_at
        FROM projects p
        ${whereClause}
@@ -108,9 +111,13 @@ export async function getProjectBySlug(db, slug, { includeUnpublished = false } 
     title: project.title,
     category: project.category,
     short_summary: project.short_summary,
+    short_summary_align: project.short_summary_align || 'left',
     overview: project.overview,
+    overview_align: project.overview_align || 'left',
     problem_statement: project.problem_statement,
+    problem_statement_align: project.problem_statement_align || 'left',
     proposed_solution: project.proposed_solution,
+    proposed_solution_align: project.proposed_solution_align || 'left',
     dataset: project.dataset,
     features: parseJsonArray(project.features_json, []),
     github_url: project.github_url,
@@ -176,7 +183,7 @@ export async function getPublicJourney(db) {
     db
       .prepare(
         `SELECT id, degree, institution, location, period, status_label, cgpa, percentage,
-                graduation_date, logo_media_id, certificate_media_id, description, display_order
+                graduation_date, logo_media_id, certificate_media_id, description, description_align, display_order
          FROM education
          WHERE publish_status = 'published'
          ORDER BY display_order ASC, id ASC`
@@ -185,7 +192,7 @@ export async function getPublicJourney(db) {
     db
       .prepare(
         `SELECT id, role_title, organization, mode, period, start_date, end_date,
-                status_label, responsibilities_json, display_order
+                status_label, responsibilities_json, description_align, display_order
          FROM experience
          WHERE publish_status = 'published'
          ORDER BY display_order ASC, id ASC`
@@ -209,7 +216,7 @@ export async function getPublicJourney(db) {
 export async function getPublicResearch(db) {
   const { results } = await db
     .prepare(
-      `SELECT id, slug, title, category, summary, methodology, dataset, status_label,
+      `SELECT id, slug, title, category, summary, summary_align, methodology, dataset, status_label,
               publication_venue, publication_url, is_published_paper, display_order, updated_at
        FROM research
        WHERE publish_status = 'published'
@@ -224,7 +231,7 @@ export async function getPublicCertificationsAndAchievements(db) {
     db
       .prepare(
         `SELECT id, title, issuer, issue_date, credential_id, credential_url,
-                certificate_media_id, status_label, display_order
+                certificate_media_id, status_label, description_align, display_order
          FROM certifications
          WHERE publish_status = 'published'
          ORDER BY display_order ASC, id ASC`
@@ -232,7 +239,7 @@ export async function getPublicCertificationsAndAchievements(db) {
       .all(),
     db
       .prepare(
-        `SELECT id, title, category, organizer, event_date, description, url, display_order
+        `SELECT id, title, category, organizer, event_date, description, description_align, url, display_order
          FROM achievements
          WHERE publish_status = 'published'
          ORDER BY display_order ASC, id ASC`
@@ -283,5 +290,9 @@ export async function getSiteSettings(db) {
   for (const row of results || []) {
     out[row.key] = row.value;
   }
+  const logoId = Number(out.logo_media_id || 0);
+  const favId = Number(out.favicon_media_id || 0);
+  out.logo_url = Number.isInteger(logoId) && logoId > 0 ? `/api/media/${logoId}` : '';
+  out.favicon_url = Number.isInteger(favId) && favId > 0 ? `/api/media/${favId}` : '';
   return out;
 }

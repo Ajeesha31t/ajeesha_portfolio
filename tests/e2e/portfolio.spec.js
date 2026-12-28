@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const PUBLIC_ROUTES = [
-  { path: '/', heading: 'Ajeesha A.' },
+  { path: '/', heading: 'Ajeesha A' },
   { path: '/about', heading: 'Ajeesha A' },
   { path: '/projects', heading: 'Projects' },
   { path: '/skills', heading: 'Technical Skills' },
@@ -437,5 +437,101 @@ test.describe('Public Portfolio E2E, Accessibility & Responsive Audits', () => {
     await expect(page.locator('tr', { hasText: uniqueSubj })).toHaveCount(0, { timeout: 8000 });
 
     await context.close();
+  });
+
+  test('Dynamic branding, no trailing dot on name, paragraph alignment, and logo management sync', async ({ browser }) => {
+    test.setTimeout(90000);
+    // 1x1 transparent PNG
+    const transparentPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      'base64'
+    );
+
+    const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const adminPage = await adminCtx.newPage();
+    await adminPage.goto('/admin/login', { waitUntil: 'load' });
+    await adminPage.fill('#login-username', 'test_admin_ajeesha');
+    await adminPage.fill('#login-password', 'TestOnlyPass#2026!');
+    await adminPage.click('#login-submit-btn');
+    await expect(adminPage).toHaveURL(/\/admin\/dashboard$/);
+
+    // 1. Capture original Site Title & Full Name
+    await adminPage.click('a[href="/admin/settings"]');
+    await expect(adminPage).toHaveURL(/\/admin\/settings$/);
+    const origSiteTitle = await adminPage.inputValue('#s-title');
+
+    await adminPage.click('a[href="/admin/profile"]');
+    await expect(adminPage).toHaveURL(/\/admin\/profile$/);
+    const origFullName = await adminPage.inputValue('#p-full-name');
+
+    try {
+      // 2. Update Full Name and paragraph alignments
+      await adminPage.fill('#p-full-name', 'Ajeesha Brand QA');
+      await adminPage.locator('.align-toolbar[data-align-toolbar="tagline_align"] button[data-align-value="center"]').click();
+      await adminPage.locator('.align-toolbar[data-align-toolbar="bio_intro_align"] button[data-align-value="justify"]').click();
+      await adminPage.click('#profile-form button[type="submit"]');
+      await expect(adminPage.locator('#admin-toast')).toContainText('Profile saved', { timeout: 10000 });
+
+      // 3. Update Site Title and upload transparent PNG logo
+      await adminPage.click('a[href="/admin/settings"]');
+      await expect(adminPage).toHaveURL(/\/admin\/settings$/);
+      await adminPage.fill('#s-title', 'Ajeesha QA Portfolio');
+      await adminPage.click('#settings-form button[type="submit"]');
+      await expect(adminPage.locator('#admin-toast')).toContainText('Settings updated', { timeout: 10000 });
+
+      await adminPage.fill('#logo-width', '48');
+      await adminPage.fill('#logo-height', '48');
+      await adminPage.fill('#logo-alt-text', 'QA Custom Logo');
+      await adminPage.setInputFiles('#logo-file', {
+        name: 'qa-logo.png',
+        mimeType: 'image/png',
+        buffer: transparentPng,
+      });
+      await adminPage.click('#logo-upload-btn');
+      await expect(adminPage.locator('#admin-toast')).toContainText('Website logo uploaded', { timeout: 15000 });
+      await expect(adminPage.locator('.admin-sidebar img.site-brand-logo')).toBeVisible();
+
+      // 4. Verify in unauthenticated public desktop & mobile contexts
+      const guestCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const guestPage = await guestCtx.newPage();
+      await guestPage.goto('/', { waitUntil: 'networkidle' });
+      await guestPage.locator('#skip-intro-btn').click().catch(() => {});
+
+      await expect(guestPage).toHaveTitle(/Ajeesha QA Portfolio/);
+      const heroNameText = (await guestPage.locator('.hero-name-accent').textContent()) || '';
+      expect(heroNameText.trim()).toBe('Ajeesha Brand QA');
+      expect(heroNameText.trim().endsWith('.')).toBe(false);
+      await expect(guestPage.locator('.callout-text').first()).toHaveClass(/text-align-center/);
+      await expect(guestPage.locator('#footer-brand-link img.site-brand-logo')).toBeVisible();
+      await expect(guestPage.locator('#footer-copyright-name')).toHaveText('Ajeesha Brand QA');
+
+      await guestPage.goto('/about', { waitUntil: 'networkidle' });
+      await expect(guestPage.locator('.editorial-lead')).toHaveClass(/text-align-justify/);
+      await guestCtx.close();
+
+      const mobileCtx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+      const mobilePage = await mobileCtx.newPage();
+      await mobilePage.goto('/', { waitUntil: 'networkidle' });
+      await mobilePage.locator('#skip-intro-btn').click().catch(() => {});
+      await expect(mobilePage.locator('#mobile-nav-brand img.site-brand-logo')).toBeVisible();
+      await mobileCtx.close();
+    } finally {
+      // 5. Restore original Site Title, Logo defaults, Full Name, and Alignments
+      await adminPage.goto('/admin/settings', { waitUntil: 'load' }).catch(() => {});
+      await adminPage.click('#logo-reset-btn').catch(() => {});
+      await expect(adminPage.locator('#admin-toast')).toContainText('reset to default', { timeout: 10000 }).catch(() => {});
+      await adminPage.fill('#s-title', origSiteTitle).catch(() => {});
+      await adminPage.click('#settings-form button[type="submit"]').catch(() => {});
+      await expect(adminPage.locator('#admin-toast')).toContainText('Settings updated', { timeout: 10000 }).catch(() => {});
+
+      await adminPage.click('a[href="/admin/profile"]').catch(() => {});
+      await expect(adminPage).toHaveURL(/\/admin\/profile$/).catch(() => {});
+      await adminPage.fill('#p-full-name', origFullName).catch(() => {});
+      await adminPage.locator('.align-toolbar[data-align-toolbar="tagline_align"] .align-reset-btn').click().catch(() => {});
+      await adminPage.locator('.align-toolbar[data-align-toolbar="bio_intro_align"] .align-reset-btn').click().catch(() => {});
+      await adminPage.click('#profile-form button[type="submit"]').catch(() => {});
+      await expect(adminPage.locator('#admin-toast')).toContainText('Profile saved', { timeout: 10000 }).catch(() => {});
+      await adminCtx.close();
+    }
   });
 });

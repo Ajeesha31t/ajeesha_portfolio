@@ -3,6 +3,7 @@ import { bumpContentVersion, getClientIp, logAudit, requireAdmin } from '../../l
 import {
   ensureUniqueSlug,
   isValidHttpUrl,
+  normalizeAlign,
   parseJsonArray,
   sanitizeText,
   validatePublishStatus,
@@ -56,20 +57,25 @@ export async function onRequestPost({ request, env }) {
 
   const result = await env.DB.prepare(
     `INSERT INTO projects (
-      slug, title, category, short_summary, overview, problem_statement,
-      proposed_solution, dataset, features_json, github_url, live_demo_url,
+      slug, title, category, short_summary, short_summary_align, overview, overview_align,
+      problem_statement, problem_statement_align, proposed_solution, proposed_solution_align,
+      dataset, features_json, github_url, live_demo_url,
       demo_video_url, hackathon_name, collaboration_note, sample_prediction,
       project_status, thumbnail_media_id, publish_status, is_featured, display_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       slug,
       title,
       category,
       sanitizeText(d.short_summary, 400),
+      normalizeAlign(d.short_summary_align),
       sanitizeText(d.overview, 5000),
+      normalizeAlign(d.overview_align),
       sanitizeText(d.problem_statement, 3000),
+      normalizeAlign(d.problem_statement_align),
       sanitizeText(d.proposed_solution, 3000),
+      normalizeAlign(d.proposed_solution_align),
       sanitizeText(d.dataset, 500),
       JSON.stringify(features),
       githubUrl,

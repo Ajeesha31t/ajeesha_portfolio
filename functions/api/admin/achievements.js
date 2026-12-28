@@ -3,6 +3,7 @@ import { bumpContentVersion, getClientIp, logAudit, requireAdmin } from '../../l
 import {
   ALLOWED_ACHIEVEMENT_CATEGORIES,
   isValidHttpUrl,
+  normalizeAlign,
   sanitizeText,
   validatePublishStatus,
 } from '../../lib/validation.js';
@@ -35,8 +36,8 @@ export async function onRequestPost({ request, env }) {
 
   const res = await env.DB.prepare(
     `INSERT INTO achievements (
-      title, category, organizer, event_date, description, url, publish_status, display_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      title, category, organizer, event_date, description, description_align, url, publish_status, display_order
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       title,
@@ -44,6 +45,7 @@ export async function onRequestPost({ request, env }) {
       sanitizeText(d.organizer, 200),
       sanitizeText(d.event_date, 50),
       sanitizeText(d.description, 1500),
+      normalizeAlign(d.description_align),
       url,
       validatePublishStatus(d.publish_status, 'published'),
       Number(d.display_order || 0)
@@ -82,7 +84,7 @@ export async function onRequestPut({ request, env }) {
 
   await env.DB.prepare(
     `UPDATE achievements SET
-      title = ?, category = ?, organizer = ?, event_date = ?, description = ?,
+      title = ?, category = ?, organizer = ?, event_date = ?, description = ?, description_align = ?,
       url = ?, publish_status = ?, display_order = ?, updated_at = datetime('now')
      WHERE id = ?`
   )
@@ -92,6 +94,7 @@ export async function onRequestPut({ request, env }) {
       sanitizeText(d.organizer, 200),
       sanitizeText(d.event_date, 50),
       sanitizeText(d.description, 1500),
+      normalizeAlign(d.description_align),
       url,
       validatePublishStatus(d.publish_status, 'published'),
       Number(d.display_order || 0),

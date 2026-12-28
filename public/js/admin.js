@@ -1,10 +1,111 @@
-import { escapeHtml } from './utils.js';
+import { escapeHtml, renderBrandLogoHtml } from './utils.js';
 import { adminFetch, confirmAction, setCsrfToken, showToast } from './admin-api.js';
 import { mountProjectImagesManager } from './admin-project-images.js';
 import { mountProfilePhotoEditor } from './admin-profile-photo.js';
 
 const root = document.getElementById('admin-root');
 let currentUser = null;
+let adminBrand = { settings: {}, fullName: 'Ajeesha A', loaded: false };
+
+async function refreshAdminBrand() {
+  try {
+    const res = await fetch('/api/public/bootstrap', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    adminBrand = {
+      settings: data.settings || {},
+      fullName: data.profile?.full_name || 'Ajeesha A',
+      loaded: true,
+    };
+    const siteTitle = adminBrand.settings.site_title || adminBrand.fullName;
+    document.title = `Admin — ${siteTitle}`;
+  } catch {
+    // Ignore transient bootstrap errors in admin shell
+  }
+}
+
+function renderAdminBrandHtml() {
+  return renderBrandLogoHtml(adminBrand.settings, adminBrand.fullName, 'admin');
+}
+
+const ALIGN_ICONS = {
+  left: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3.5h12M2 7h8M2 10.5h12M2 14h8"/></svg>',
+  center: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3.5h12M4 7h8M2 10.5h12M4 14h8"/></svg>',
+  right: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3.5h12M6 7h8M2 10.5h12M6 14h8"/></svg>',
+  justify: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3.5h12M2 7h12M2 10.5h12M2 14h12"/></svg>',
+};
+
+const ALIGN_OPTIONS = [
+  { value: 'left', label: 'Align Left' },
+  { value: 'center', label: 'Align Center' },
+  { value: 'right', label: 'Align Right' },
+  { value: 'justify', label: 'Justify' },
+];
+
+function normalizeAlignValue(val) {
+  return ['left', 'center', 'right', 'justify'].includes(val) ? val : 'left';
+}
+
+function renderAlignToolbar(fieldName, currentVal = 'left', targetId = '') {
+  const active = normalizeAlignValue(currentVal);
+  const buttons = ALIGN_OPTIONS.map(
+    (opt) => `
+      <button
+        type="button"
+        class="align-btn ${active === opt.value ? 'is-active' : ''}"
+        data-align-value="${opt.value}"
+        aria-label="${opt.label}"
+        aria-pressed="${active === opt.value ? 'true' : 'false'}"
+        title="${opt.label}"
+      >${ALIGN_ICONS[opt.value]}</button>
+    `
+  ).join('');
+
+  return `
+    <div class="align-toolbar" data-align-toolbar="${escapeHtml(fieldName)}" data-target-id="${escapeHtml(targetId)}">
+      <input type="hidden" id="align-${escapeHtml(fieldName)}" name="${escapeHtml(fieldName)}" value="${active}" />
+      ${buttons}
+      <button type="button" class="align-reset-btn" title="Reset alignment to left">Reset</button>
+    </div>
+  `;
+}
+
+function applyAlignToToolbar(toolbar, value) {
+  const val = normalizeAlignValue(value);
+  const input = toolbar.querySelector('input[type="hidden"]');
+  if (input) input.value = val;
+  toolbar.querySelectorAll('.align-btn').forEach((btn) => {
+    const isActive = btn.getAttribute('data-align-value') === val;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+  const targetId = toolbar.getAttribute('data-target-id');
+  if (targetId) {
+    const target = document.getElementById(targetId);
+    if (target) target.style.textAlign = val;
+  }
+}
+
+function bindAlignToolbars(scope = document) {
+  scope.querySelectorAll('.align-toolbar').forEach((toolbar) => {
+    const input = toolbar.querySelector('input[type="hidden"]');
+    applyAlignToToolbar(toolbar, input ? input.value : 'left');
+    toolbar.querySelectorAll('.align-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyAlignToToolbar(toolbar, btn.getAttribute('data-align-value'));
+      });
+    });
+    const resetBtn = toolbar.querySelector('.align-reset-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => applyAlignToToolbar(toolbar, 'left'));
+    }
+  });
+}
+
+function setAlignToolbarValue(fieldName, value) {
+  const toolbar = document.querySelector(`.align-toolbar[data-align-toolbar="${fieldName}"]`);
+  if (toolbar) applyAlignToToolbar(toolbar, value);
+}
 
 const NAV_ITEMS = [
   { path: '/admin/dashboard', label: 'Dashboard' },
@@ -52,7 +153,7 @@ function renderShell(activePath, title, bodyHtml) {
     <div class="admin-layout">
       <aside class="admin-sidebar">
         <div class="admin-brand">
-          <a href="/" class="brand-monogram" target="_blank" rel="noopener noreferrer">A<span class="accent-dot">.</span></a>
+          <a href="/" class="brand-monogram" target="_blank" rel="noopener noreferrer">${renderAdminBrandHtml()}</a>
           <span class="status-badge">Admin</span>
         </div>
         <nav class="admin-nav" aria-label="Admin navigation">
@@ -92,9 +193,9 @@ function renderLogin() {
     <div class="login-wrap">
       <div class="card login-card">
         <div style="margin-bottom:1.5rem;">
-          <a href="/" class="brand-monogram">A<span class="accent-dot">.</span></a>
+          <a href="/" class="brand-monogram login-brand-wrap">${renderAdminBrandHtml()}</a>
           <h1 style="margin:0.75rem 0 0.25rem;font-size:1.65rem;">Client Admin Login</h1>
-          <p style="margin:0;color:var(--color-text-secondary);font-size:0.95rem;">Sign in to manage Ajeesha A.’s portfolio.</p>
+          <p style="margin:0;color:var(--color-text-secondary);font-size:0.95rem;">Sign in to manage ${escapeHtml(adminBrand.fullName)}’s portfolio.</p>
         </div>
         <form id="login-form" class="form-grid" novalidate>
           <div class="form-field">
@@ -203,7 +304,13 @@ async function renderProfileModule() {
         </div>
         <div class="two-col-grid">
           <div class="form-field"><label class="form-label" for="p-prof-title">Professional Title</label><input class="form-input" id="p-prof-title" name="professional_title" value="${escapeHtml(profile.professional_title)}" required /></div>
-          <div class="form-field"><label class="form-label" for="p-tagline">Tagline</label><input class="form-input" id="p-tagline" name="tagline" value="${escapeHtml(profile.tagline)}" required /></div>
+          <div class="form-field">
+            <div class="field-label-row">
+              <label class="form-label" for="p-tagline">Tagline</label>
+              ${renderAlignToolbar('tagline_align', profile.tagline_align, 'p-tagline')}
+            </div>
+            <input class="form-input" id="p-tagline" name="tagline" value="${escapeHtml(profile.tagline)}" required />
+          </div>
         </div>
         <div class="two-col-grid">
           <div class="form-field"><label class="form-label" for="p-location">Location</label><input class="form-input" id="p-location" name="location" value="${escapeHtml(profile.location)}" /></div>
@@ -218,8 +325,20 @@ async function renderProfileModule() {
             </select>
           </div>
         </div>
-        <div class="form-field"><label class="form-label" for="p-bio">Professional Introduction</label><textarea class="form-textarea" id="p-bio" name="bio_intro" rows="6">${escapeHtml(profile.bio_intro)}</textarea></div>
-        <div class="form-field"><label class="form-label" for="p-obj">Career Objective</label><textarea class="form-textarea" id="p-obj" name="career_objective" rows="3">${escapeHtml(profile.career_objective)}</textarea></div>
+        <div class="form-field">
+          <div class="field-label-row">
+            <label class="form-label" for="p-bio">Professional Introduction</label>
+            ${renderAlignToolbar('bio_intro_align', profile.bio_intro_align, 'p-bio')}
+          </div>
+          <textarea class="form-textarea" id="p-bio" name="bio_intro" rows="6">${escapeHtml(profile.bio_intro)}</textarea>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row">
+            <label class="form-label" for="p-obj">Career Objective</label>
+            ${renderAlignToolbar('career_objective_align', profile.career_objective_align, 'p-obj')}
+          </div>
+          <textarea class="form-textarea" id="p-obj" name="career_objective" rows="3">${escapeHtml(profile.career_objective)}</textarea>
+        </div>
         <div class="two-col-grid">
           <div class="form-field"><label class="form-label" for="p-strengths">Core Strengths (comma-separated)</label><input class="form-input" id="p-strengths" name="core_strengths" value="${escapeHtml((profile.core_strengths || []).join(', '))}" /></div>
           <div class="form-field"><label class="form-label" for="p-langs">Languages (comma-separated)</label><input class="form-input" id="p-langs" name="languages" value="${escapeHtml((profile.languages || []).join(', '))}" /></div>
@@ -238,6 +357,7 @@ async function renderProfileModule() {
   );
 
   const toast = document.getElementById('admin-toast');
+  bindAlignToolbars(document.getElementById('profile-form'));
   const currentPortraitUrl = profile.portrait_media_id
     ? `/api/media/${profile.portrait_media_id}`
     : '/assets/images/ajeesha-portrait.webp';
@@ -276,7 +396,10 @@ async function renderProfileModule() {
           email: fd.get('email'),
           availability: fd.get('availability'),
           bio_intro: fd.get('bio_intro'),
+          bio_intro_align: fd.get('bio_intro_align') || 'left',
           career_objective: fd.get('career_objective'),
+          career_objective_align: fd.get('career_objective_align') || 'left',
+          tagline_align: fd.get('tagline_align') || 'left',
           core_strengths: String(fd.get('core_strengths') || '').split(',').map((s) => s.trim()).filter(Boolean),
           languages: String(fd.get('languages') || '').split(',').map((s) => s.trim()).filter(Boolean),
           phone: fd.get('phone'),
@@ -284,7 +407,9 @@ async function renderProfileModule() {
           portrait_media_id: fd.get('portrait_media_id') ? Number(fd.get('portrait_media_id')) : null,
         }),
       });
-      showToast(toast, 'Profile saved and published.');
+      await refreshAdminBrand();
+      await renderProfileModule();
+      showToast(document.getElementById('admin-toast'), 'Profile saved and published.');
     } catch (err) {
       showToast(toast, err.message, 'error');
     }
@@ -358,11 +483,35 @@ async function renderProjectsModule() {
             </div>
             <div class="form-field"><label class="form-label" for="proj-order">Display Order</label><input class="form-input" id="proj-order" name="display_order" type="number" value="0" /></div>
           </div>
-          <div class="form-field"><label class="form-label" for="proj-summary">Short Summary</label><input class="form-input" id="proj-summary" name="short_summary" /></div>
-          <div class="form-field"><label class="form-label" for="proj-overview">Overview</label><textarea class="form-textarea" id="proj-overview" name="overview" rows="3"></textarea></div>
+          <div class="form-field">
+            <div class="field-label-row">
+              <label class="form-label" for="proj-summary">Short Summary</label>
+              ${renderAlignToolbar('short_summary_align', 'left', 'proj-summary')}
+            </div>
+            <input class="form-input" id="proj-summary" name="short_summary" />
+          </div>
+          <div class="form-field">
+            <div class="field-label-row">
+              <label class="form-label" for="proj-overview">Overview</label>
+              ${renderAlignToolbar('overview_align', 'left', 'proj-overview')}
+            </div>
+            <textarea class="form-textarea" id="proj-overview" name="overview" rows="3"></textarea>
+          </div>
           <div class="two-col-grid">
-            <div class="form-field"><label class="form-label" for="proj-problem">Problem Statement</label><textarea class="form-textarea" id="proj-problem" name="problem_statement" rows="2"></textarea></div>
-            <div class="form-field"><label class="form-label" for="proj-solution">Proposed Solution</label><textarea class="form-textarea" id="proj-solution" name="proposed_solution" rows="2"></textarea></div>
+            <div class="form-field">
+              <div class="field-label-row">
+                <label class="form-label" for="proj-problem">Problem Statement</label>
+                ${renderAlignToolbar('problem_statement_align', 'left', 'proj-problem')}
+              </div>
+              <textarea class="form-textarea" id="proj-problem" name="problem_statement" rows="2"></textarea>
+            </div>
+            <div class="form-field">
+              <div class="field-label-row">
+                <label class="form-label" for="proj-solution">Proposed Solution</label>
+                ${renderAlignToolbar('proposed_solution_align', 'left', 'proj-solution')}
+              </div>
+              <textarea class="form-textarea" id="proj-solution" name="proposed_solution" rows="2"></textarea>
+            </div>
           </div>
           <div class="two-col-grid">
             <div class="form-field"><label class="form-label" for="proj-tech">Technologies (comma-separated)</label><input class="form-input" id="proj-tech" name="technologies" placeholder="Python, Pandas, Scikit-learn" /></div>
@@ -403,6 +552,7 @@ async function renderProjectsModule() {
 
   const toast = document.getElementById('admin-toast');
   const form = document.getElementById('project-form');
+  bindAlignToolbars(form);
   const imagesMount = document.getElementById('project-images-mount');
   mountProjectImagesManager(imagesMount, null, toast);
 
@@ -410,6 +560,10 @@ async function renderProjectsModule() {
     form.reset();
     document.getElementById('proj-id').value = '';
     document.getElementById('proj-form-heading').textContent = 'Create / Edit Project';
+    setAlignToolbarValue('short_summary_align', 'left');
+    setAlignToolbarValue('overview_align', 'left');
+    setAlignToolbarValue('problem_statement_align', 'left');
+    setAlignToolbarValue('proposed_solution_align', 'left');
     mountProjectImagesManager(imagesMount, null, toast);
   });
 
@@ -425,9 +579,13 @@ async function renderProjectsModule() {
       thumbnail_media_id: fd.get('thumbnail_media_id') ? Number(fd.get('thumbnail_media_id')) : null,
       display_order: Number(fd.get('display_order') || 0),
       short_summary: fd.get('short_summary'),
+      short_summary_align: fd.get('short_summary_align') || 'left',
       overview: fd.get('overview'),
+      overview_align: fd.get('overview_align') || 'left',
       problem_statement: fd.get('problem_statement'),
+      problem_statement_align: fd.get('problem_statement_align') || 'left',
       proposed_solution: fd.get('proposed_solution'),
+      proposed_solution_align: fd.get('proposed_solution_align') || 'left',
       technologies: String(fd.get('technologies') || '').split(',').map((s) => s.trim()).filter(Boolean),
       features: String(fd.get('features') || '').split(',').map((s) => s.trim()).filter(Boolean),
       github_url: fd.get('github_url'),
@@ -465,6 +623,10 @@ async function renderProjectsModule() {
       document.getElementById('proj-overview').value = project.overview;
       document.getElementById('proj-problem').value = project.problem_statement;
       document.getElementById('proj-solution').value = project.proposed_solution;
+      setAlignToolbarValue('short_summary_align', project.short_summary_align);
+      setAlignToolbarValue('overview_align', project.overview_align);
+      setAlignToolbarValue('problem_statement_align', project.problem_statement_align);
+      setAlignToolbarValue('proposed_solution_align', project.proposed_solution_align);
       document.getElementById('proj-tech').value = (project.technologies || []).join(', ');
       document.getElementById('proj-features').value = (project.features || []).join(', ');
       document.getElementById('proj-github').value = project.github_url || '';
@@ -696,10 +858,22 @@ async function renderGenericListModule(config) {
     .join('');
 
   const fieldsHtml = config.fields
-    .map(
-      (f) => `
+    .map((f) => {
+      if (f.type === 'align-only') {
+        return `
       <div class="form-field">
-        <label class="form-label" for="gen-${f.name}">${escapeHtml(f.label)}</label>
+        <div class="field-label-row">
+          <label class="form-label">${escapeHtml(f.label)}</label>
+          ${renderAlignToolbar(f.name, 'left', f.previewTargetId || '')}
+        </div>
+      </div>`;
+      }
+      const labelRow = f.alignField
+        ? `<div class="field-label-row"><label class="form-label" for="gen-${f.name}">${escapeHtml(f.label)}</label>${renderAlignToolbar(f.alignField, 'left', `gen-${f.name}`)}</div>`
+        : `<label class="form-label" for="gen-${f.name}">${escapeHtml(f.label)}</label>`;
+      return `
+      <div class="form-field">
+        ${labelRow}
         ${
           f.type === 'textarea'
             ? `<textarea class="form-textarea" id="gen-${f.name}" name="${f.name}" rows="3"></textarea>`
@@ -707,9 +881,8 @@ async function renderGenericListModule(config) {
             ? `<select class="form-input" id="gen-${f.name}" name="${f.name}">${f.options.map((o) => `<option value="${o}">${o}</option>`).join('')}</select>`
             : `<input class="form-input" id="gen-${f.name}" name="${f.name}" type="${f.type || 'text'}" ${f.required ? 'required' : ''} />`
         }
-      </div>
-    `
-    )
+      </div>`;
+    })
     .join('');
 
   renderShell(
@@ -736,11 +909,16 @@ async function renderGenericListModule(config) {
 
   const toast = document.getElementById('admin-toast');
   const form = document.getElementById('gen-form');
+  bindAlignToolbars(form);
 
   document.getElementById('gen-reset-btn').addEventListener('click', () => {
     form.reset();
     document.getElementById('gen-id').value = '';
     document.getElementById('gen-form-heading').textContent = `Add / Edit ${config.singular}`;
+    for (const f of config.fields) {
+      if (f.alignField) setAlignToolbarValue(f.alignField, 'left');
+      if (f.type === 'align-only') setAlignToolbarValue(f.name, 'left');
+    }
   });
 
   form.addEventListener('submit', async (e) => {
@@ -749,12 +927,19 @@ async function renderGenericListModule(config) {
     const id = fd.get('id');
     const payload = id ? { id: Number(id) } : {};
     for (const f of config.fields) {
+      if (f.type === 'align-only') {
+        payload[f.name] = fd.get(f.name) || 'left';
+        continue;
+      }
       let val = fd.get(f.name);
       if (f.asArray) {
         val = String(val || '').split(',').map((s) => s.trim()).filter(Boolean);
       }
       if (f.type === 'number') val = val ? Number(val) : null;
       payload[f.name] = val;
+      if (f.alignField) {
+        payload[f.alignField] = fd.get(f.alignField) || 'left';
+      }
     }
     try {
       await adminFetch(config.endpoint, {
@@ -774,12 +959,19 @@ async function renderGenericListModule(config) {
       if (!item) return;
       document.getElementById('gen-id').value = item.id;
       for (const f of config.fields) {
+        if (f.type === 'align-only') {
+          setAlignToolbarValue(f.name, item[f.name] || 'left');
+          continue;
+        }
         const el = document.getElementById(`gen-${f.name}`);
         if (!el) continue;
         if (f.asArray && Array.isArray(item[f.name])) {
           el.value = item[f.name].join(', ');
         } else {
           el.value = item[f.name] ?? '';
+        }
+        if (f.alignField) {
+          setAlignToolbarValue(f.alignField, item[f.alignField] || 'left');
         }
       }
       document.getElementById('gen-form-heading').textContent = `Editing: ${item[config.titleField] || config.singular}`;
@@ -1009,11 +1201,20 @@ async function renderResumeModule() {
 
 async function renderSettingsModule() {
   const { settings } = await adminFetch('/api/admin/settings');
+  const logoMediaId = settings.logo_media_id ? Number(settings.logo_media_id) : null;
+  const faviconMediaId = settings.favicon_media_id ? Number(settings.favicon_media_id) : null;
+  const logoUrl = logoMediaId ? `/api/media/${logoMediaId}` : '';
+  const faviconUrl = faviconMediaId ? `/api/media/${faviconMediaId}` : '';
+  const logoWidth = Number(settings.logo_width || 40) || 40;
+  const logoHeight = Number(settings.logo_height || 40) || 40;
+  const logoMaintainAspect = settings.logo_maintain_aspect !== 'false';
+  const logoAltText = settings.logo_alt_text || 'Site logo';
+
   renderShell(
     '/admin/settings',
     'Settings & Security',
     `
-      <div class="two-col-grid">
+      <div class="two-col-grid" style="margin-bottom:1.5rem;">
         <form id="settings-form" class="card form-grid">
           <h2 style="margin:0;">Site Settings</h2>
           <div class="form-field"><label class="form-label" for="s-title">Site Title</label><input class="form-input" id="s-title" name="site_title" value="${escapeHtml(settings.site_title || '')}" /></div>
@@ -1030,10 +1231,89 @@ async function renderSettingsModule() {
           <div><button type="submit" class="btn btn-secondary">Update Password</button></div>
         </form>
       </div>
+
+      <section class="card form-grid" aria-labelledby="branding-logo-heading">
+        <div>
+          <p class="section-kicker" style="margin:0 0 0.25rem;">Website Branding</p>
+          <h2 id="branding-logo-heading" style="margin:0;">Logo Management</h2>
+          <p style="margin:0.35rem 0 0;color:var(--color-text-secondary);font-size:0.9rem;">Upload PNG, JPEG, or WebP (transparent backgrounds preserved). Applies to Mobile Nav, Footer, Admin Sidebar, and Login.</p>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label">Live Logo Preview</label>
+              <div id="logo-preview-box" class="logo-preview-box">
+                ${
+                  logoUrl
+                    ? `<img id="logo-preview-img" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(logoAltText)}" style="width:${logoWidth}px;height:${logoMaintainAspect ? 'auto' : `${logoHeight}px`};max-height:${logoHeight}px;object-fit:contain;" />`
+                    : `<span id="logo-preview-fallback" class="brand-monogram">${escapeHtml(adminBrand.fullName || 'Ajeesha A')}</span>`
+                }
+              </div>
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="logo-file">${logoMediaId ? 'Replace Logo' : 'Upload Logo'}</label>
+              <input class="form-input" id="logo-file" type="file" accept="image/png,image/jpeg,image/webp" />
+            </div>
+            <div class="admin-actions-row">
+              <button type="button" id="logo-upload-btn" class="btn btn-primary btn-sm">${logoMediaId ? 'Replace Logo' : 'Upload Logo'}</button>
+              <button type="button" id="logo-remove-btn" class="btn btn-danger btn-sm" ${logoMediaId ? '' : 'disabled'}>Remove Logo</button>
+              <button type="button" id="logo-reset-btn" class="btn btn-ghost btn-sm">Reset to Default</button>
+            </div>
+          </div>
+
+          <form id="logo-config-form" class="form-grid">
+            <div class="two-col-grid">
+              <div class="form-field">
+                <label class="form-label" for="logo-width">Logo Width (16–240 px)</label>
+                <input class="form-input" id="logo-width" name="logo_width" type="number" min="16" max="240" value="${logoWidth}" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="logo-height">Logo Height (16–160 px)</label>
+                <input class="form-input" id="logo-height" name="logo_height" type="number" min="16" max="160" value="${logoHeight}" required />
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+              <input type="checkbox" id="logo-maintain-aspect" name="logo_maintain_aspect" ${logoMaintainAspect ? 'checked' : ''} /> Maintain Aspect Ratio
+            </label>
+            <div class="form-field">
+              <label class="form-label" for="logo-alt-text">Alt Text</label>
+              <input class="form-input" id="logo-alt-text" name="logo_alt_text" maxlength="120" value="${escapeHtml(logoAltText)}" />
+            </div>
+            <div><button type="submit" class="btn btn-secondary">Save Logo Settings</button></div>
+
+            <div style="border-top:1px solid var(--color-border);padding-top:1rem;margin-top:0.25rem;" class="form-grid">
+              <div class="form-field">
+                <label class="form-label" for="favicon-file">Optional Favicon (PNG / ICO / WebP / JPEG)</label>
+                ${faviconUrl ? `<div style="margin-bottom:0.35rem;"><img src="${escapeHtml(faviconUrl)}" alt="Current favicon" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;" /> <span class="timeline-meta">Custom favicon active</span></div>` : '<div class="timeline-meta" style="margin-bottom:0.35rem;">Using default favicon</div>'}
+                <input class="form-input" id="favicon-file" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,.ico" />
+              </div>
+              <div class="admin-actions-row">
+                <button type="button" id="favicon-upload-btn" class="btn btn-secondary btn-sm">${faviconMediaId ? 'Replace Favicon' : 'Upload Favicon'}</button>
+                <button type="button" id="favicon-remove-btn" class="btn btn-ghost btn-sm" ${faviconMediaId ? '' : 'disabled'}>Remove Favicon</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
     `
   );
 
   const toast = document.getElementById('admin-toast');
+  const syncLogoPreviewStyle = () => {
+    const img = document.getElementById('logo-preview-img');
+    if (!img) return;
+    const w = Math.min(240, Math.max(16, Number(document.getElementById('logo-width').value) || 40));
+    const h = Math.min(160, Math.max(16, Number(document.getElementById('logo-height').value) || 40));
+    const keepAspect = document.getElementById('logo-maintain-aspect').checked;
+    img.style.width = `${w}px`;
+    img.style.height = keepAspect ? 'auto' : `${h}px`;
+    img.style.maxHeight = `${h}px`;
+  };
+  document.getElementById('logo-width').addEventListener('input', syncLogoPreviewStyle);
+  document.getElementById('logo-height').addEventListener('input', syncLogoPreviewStyle);
+  document.getElementById('logo-maintain-aspect').addEventListener('change', syncLogoPreviewStyle);
+
   document.getElementById('settings-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -1047,7 +1327,132 @@ async function renderSettingsModule() {
           show_resume_public: fd.get('show_resume_public') === 'on' ? 'true' : 'false',
         }),
       });
-      showToast(toast, 'Settings updated.');
+      await refreshAdminBrand();
+      await renderSettingsModule();
+      showToast(document.getElementById('admin-toast'), 'Settings updated.');
+    } catch (err) {
+      showToast(toast, err.message, 'error');
+    }
+  });
+
+  document.getElementById('logo-upload-btn').addEventListener('click', async () => {
+    const fileInput = document.getElementById('logo-file');
+    const file = fileInput.files?.[0];
+    if (!file) {
+      showToast(toast, 'Please select a PNG, JPEG, or WebP logo file.', 'error');
+      return;
+    }
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('alt_text', document.getElementById('logo-alt-text').value.trim() || 'Site logo');
+    fd.append('is_private', '0');
+    try {
+      const uploaded = await adminFetch('/api/admin/media', { method: 'POST', body: fd });
+      await adminFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          logo_media_id: String(uploaded.id),
+          logo_width: document.getElementById('logo-width').value,
+          logo_height: document.getElementById('logo-height').value,
+          logo_maintain_aspect: document.getElementById('logo-maintain-aspect').checked ? 'true' : 'false',
+          logo_alt_text: document.getElementById('logo-alt-text').value.trim() || 'Site logo',
+        }),
+      });
+      await refreshAdminBrand();
+      await renderSettingsModule();
+      showToast(document.getElementById('admin-toast'), 'Website logo uploaded and published.');
+    } catch (err) {
+      showToast(toast, err.message, 'error');
+    }
+  });
+
+  document.getElementById('logo-config-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await adminFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          logo_width: document.getElementById('logo-width').value,
+          logo_height: document.getElementById('logo-height').value,
+          logo_maintain_aspect: document.getElementById('logo-maintain-aspect').checked ? 'true' : 'false',
+          logo_alt_text: document.getElementById('logo-alt-text').value.trim() || 'Site logo',
+        }),
+      });
+      await refreshAdminBrand();
+      await renderSettingsModule();
+      showToast(document.getElementById('admin-toast'), 'Logo settings saved.');
+    } catch (err) {
+      showToast(toast, err.message, 'error');
+    }
+  });
+
+  document.getElementById('logo-remove-btn').addEventListener('click', async () => {
+    try {
+      await adminFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ logo_media_id: '' }),
+      });
+      await refreshAdminBrand();
+      await renderSettingsModule();
+      showToast(document.getElementById('admin-toast'), 'Custom logo removed.');
+    } catch (err) {
+      showToast(toast, err.message, 'error');
+    }
+  });
+
+  document.getElementById('logo-reset-btn').addEventListener('click', async () => {
+    try {
+      await adminFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          logo_media_id: '',
+          logo_width: '40',
+          logo_height: '40',
+          logo_maintain_aspect: 'true',
+          logo_alt_text: 'Site logo',
+        }),
+      });
+      await refreshAdminBrand();
+      await renderSettingsModule();
+      showToast(document.getElementById('admin-toast'), 'Branding logo reset to default.');
+    } catch (err) {
+      showToast(toast, err.message, 'error');
+    }
+  });
+
+  document.getElementById('favicon-upload-btn').addEventListener('click', async () => {
+    const file = document.getElementById('favicon-file').files?.[0];
+    if (!file) {
+      showToast(toast, 'Please select a favicon image file.', 'error');
+      return;
+    }
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('alt_text', 'Site favicon');
+    fd.append('is_private', '0');
+    try {
+      const uploaded = await adminFetch('/api/admin/media', { method: 'POST', body: fd });
+      await adminFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ favicon_media_id: String(uploaded.id) }),
+      });
+      await refreshAdminBrand();
+      await renderSettingsModule();
+      showToast(document.getElementById('admin-toast'), 'Favicon uploaded.');
+    } catch (err) {
+      showToast(toast, err.message, 'error');
+    }
+  });
+
+  document.getElementById('favicon-remove-btn').addEventListener('click', async () => {
+    try {
+      await adminFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ favicon_media_id: '' }),
+      });
+      await refreshAdminBrand();
+      await renderSettingsModule();
+      showToast(document.getElementById('admin-toast'), 'Custom favicon removed.');
     } catch (err) {
       showToast(toast, err.message, 'error');
     }
@@ -1124,6 +1529,9 @@ async function renderAdminRoute(pathname) {
     return;
   }
 
+  if (!adminBrand.loaded) {
+    await refreshAdminBrand();
+  }
   if (path === '/admin' || path === '/admin/dashboard') return renderDashboard();
   if (path === '/admin/profile') return renderProfileModule();
   if (path === '/admin/projects') return renderProjectsModule();
@@ -1143,6 +1551,7 @@ async function renderAdminRoute(pathname) {
         { name: 'period', label: 'Period *', required: true },
         { name: 'status_label', label: 'Status' },
         { name: 'cgpa', label: 'CGPA (Optional)' },
+        { name: 'description', label: 'Description', type: 'textarea', alignField: 'description_align' },
         { name: 'publish_status', label: 'Publish Status', type: 'select', options: ['published', 'draft'] },
       ],
     });
@@ -1161,7 +1570,7 @@ async function renderAdminRoute(pathname) {
         { name: 'organization', label: 'Organization *', required: true },
         { name: 'mode', label: 'Mode (Remote / On-site)' },
         { name: 'period', label: 'Period *', required: true },
-        { name: 'responsibilities', label: 'Responsibilities (comma-separated)', asArray: true },
+        { name: 'responsibilities', label: 'Responsibilities (comma-separated)', asArray: true, alignField: 'description_align' },
         { name: 'publish_status', label: 'Publish Status', type: 'select', options: ['published', 'draft'] },
       ],
     });
@@ -1180,7 +1589,7 @@ async function renderAdminRoute(pathname) {
         { name: 'category', label: 'Category' },
         { name: 'dataset', label: 'Dataset' },
         { name: 'status_label', label: 'Status Label' },
-        { name: 'summary', label: 'Summary', type: 'textarea' },
+        { name: 'summary', label: 'Summary', type: 'textarea', alignField: 'summary_align' },
         { name: 'publish_status', label: 'Publish Status', type: 'select', options: ['draft', 'published'] },
       ],
     });
@@ -1201,6 +1610,7 @@ async function renderAdminRoute(pathname) {
         { name: 'credential_id', label: 'Credential ID' },
         { name: 'credential_url', label: 'Credential URL', type: 'url' },
         { name: 'certificate_media_id', label: 'Certificate Media ID (from Media Library)', type: 'number' },
+        { name: 'description_align', label: 'Card Text Alignment', type: 'align-only' },
         { name: 'publish_status', label: 'Publish Status', type: 'select', options: ['draft', 'published'] },
       ],
     });
@@ -1218,7 +1628,7 @@ async function renderAdminRoute(pathname) {
         { name: 'title', label: 'Title *', required: true },
         { name: 'category', label: 'Category', type: 'select', options: ['achievement', 'hackathon', 'workshop', 'award'] },
         { name: 'organizer', label: 'Organizer' },
-        { name: 'description', label: 'Description', type: 'textarea' },
+        { name: 'description', label: 'Description', type: 'textarea', alignField: 'description_align' },
         { name: 'publish_status', label: 'Publish Status', type: 'select', options: ['published', 'draft'] },
       ],
     });

@@ -18,6 +18,7 @@ import {
   isValidHttpUrl,
   makeSafeFilename,
   MAX_MEDIA_BYTES,
+  normalizeAlign,
   parseJsonArray,
   sanitizeText,
   slugify,
@@ -270,5 +271,16 @@ describe('Contact Email Delivery Service', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+
+  it('normalizes paragraph alignment values and rejects arbitrary CSS or HTML', () => {
+    expect(normalizeAlign('left')).toBe('left');
+    expect(normalizeAlign('center')).toBe('center');
+    expect(normalizeAlign('right')).toBe('right');
+    expect(normalizeAlign('justify')).toBe('justify');
+    expect(normalizeAlign(' CENTER ')).toBe('center');
+    expect(normalizeAlign('center; color:red')).toBe('left');
+    expect(normalizeAlign('<script>alert(1)</script>')).toBe('left');
+    expect(normalizeAlign(null, 'justify')).toBe('justify');
   });
 });

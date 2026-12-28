@@ -1,4 +1,4 @@
-import { escapeHtml, safeHref } from '../utils.js';
+import { alignClass, escapeHtml, safeHref } from '../utils.js';
 import { renderDarkProjectCard } from './home.js';
 
 const NODE_GRAPHIC_SVG = `
@@ -15,10 +15,12 @@ const NODE_GRAPHIC_SVG = `
 `;
 
 export function renderAboutView(profile, journey = { education: [], experience: [] }) {
+  const bioAlign = alignClass(profile?.bio_intro_align);
+  const objAlign = alignClass(profile?.career_objective_align);
   const paragraphs = String(profile?.bio_intro || '')
     .split(/\n\s*\n/)
     .filter(Boolean)
-    .map((p, idx) => `<p class="${idx === 0 ? 'editorial-lead' : ''}">${escapeHtml(p)}</p>`)
+    .map((p, idx) => `<p class="${idx === 0 ? 'editorial-lead ' : ''}${bioAlign}">${escapeHtml(p)}</p>`)
     .join('');
 
   const strengths = (profile?.core_strengths || [])
@@ -58,7 +60,7 @@ export function renderAboutView(profile, journey = { education: [], experience: 
       <div class="container page-hero-layout">
         <div>
           <p class="section-kicker">About</p>
-          <h1 class="page-title">${escapeHtml(profile?.full_name || 'Ajeesha A.')}</h1>
+          <h1 class="page-title">${escapeHtml(profile?.full_name || 'Ajeesha A')}</h1>
           <p class="page-subtitle">${escapeHtml(profile?.professional_title || 'AI & Machine Learning Enthusiast | Data Science')}</p>
         </div>
         ${NODE_GRAPHIC_SVG}
@@ -75,7 +77,7 @@ export function renderAboutView(profile, journey = { education: [], experience: 
         <div class="form-grid">
           <article class="card reveal-item">
             <h2>Career Objective</h2>
-            <p>${escapeHtml(profile?.career_objective || '')}</p>
+            <p class="${objAlign}">${escapeHtml(profile?.career_objective || '')}</p>
             ${
               profile?.availability
                 ? `<div class="notice-box"><strong>Availability:</strong> ${escapeHtml(profile.availability)}</div>`
@@ -269,7 +271,7 @@ export function renderProjectDetailView(project, isPreview = false) {
           project.overview || project.short_summary
             ? `<div class="detail-section card">
                 <h2>Overview</h2>
-                <p>${escapeHtml(project.overview || project.short_summary)}</p>
+                <p class="${alignClass(project.overview ? project.overview_align : project.short_summary_align)}">${escapeHtml(project.overview || project.short_summary)}</p>
                </div>`
             : ''
         }
@@ -279,12 +281,12 @@ export function renderProjectDetailView(project, isPreview = false) {
             ? `<div class="two-col-grid detail-section">
                 ${
                   project.problem_statement
-                    ? `<div class="card"><h2>Problem Statement</h2><p>${escapeHtml(project.problem_statement)}</p></div>`
+                    ? `<div class="card"><h2>Problem Statement</h2><p class="${alignClass(project.problem_statement_align)}">${escapeHtml(project.problem_statement)}</p></div>`
                     : ''
                 }
                 ${
                   project.proposed_solution
-                    ? `<div class="card"><h2>Proposed Solution</h2><p>${escapeHtml(project.proposed_solution)}</p></div>`
+                    ? `<div class="card"><h2>Proposed Solution</h2><p class="${alignClass(project.proposed_solution_align)}">${escapeHtml(project.proposed_solution)}</p></div>`
                     : ''
                 }
                </div>`
@@ -397,7 +399,7 @@ export function renderJourneyView({ education, experience }) {
                 </div>
                 <h3 style="margin:0 0 0.25rem;">${escapeHtml(ex.role_title)}</h3>
                 <p style="margin:0;font-weight:600;color:var(--color-primary);">${escapeHtml(ex.organization)}</p>
-                ${resp ? `<ul class="bullet-list">${resp}</ul>` : ''}
+                ${resp ? `<ul class="bullet-list ${alignClass(ex.description_align)}">${resp}</ul>` : ''}
               </article>
             `;
           })
@@ -419,7 +421,7 @@ export function renderJourneyView({ education, experience }) {
                 <div class="timeline-meta">${escapeHtml(ed.period)}${ed.location ? ` · ${escapeHtml(ed.location)}` : ''}</div>
                 <h3 style="margin:0 0 0.25rem;">${escapeHtml(ed.degree)}</h3>
                 <p style="margin:0;font-weight:600;color:var(--color-primary);">${escapeHtml(ed.institution)}</p>
-                ${ed.description ? `<p style="margin:0.75rem 0 0;color:var(--color-text-secondary);">${escapeHtml(ed.description)}</p>` : ''}
+                ${ed.description ? `<p class="${alignClass(ed.description_align)}" style="margin:0.75rem 0 0;color:var(--color-text-secondary);">${escapeHtml(ed.description)}</p>` : ''}
                 ${extras.length ? `<ul class="chip-list" style="margin-top:0.75rem;">${extras.map((x) => `<li class="chip">${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
               </article>
             `;
@@ -463,7 +465,7 @@ export function renderResearchView(research) {
               <span class="status-badge">${escapeHtml(r.status_label || 'Ongoing Research')}</span>
             </div>
             <h2 style="margin:0 0 0.75rem;font-size:1.35rem;">${escapeHtml(r.title)}</h2>
-            ${r.summary ? `<p>${escapeHtml(r.summary)}</p>` : ''}
+            ${r.summary ? `<p class="${alignClass(r.summary_align)}">${escapeHtml(r.summary)}</p>` : ''}
             ${r.methodology ? `<p><strong>Methodology:</strong> ${escapeHtml(r.methodology)}</p>` : ''}
             ${r.dataset ? `<p><strong>Dataset:</strong> ${escapeHtml(r.dataset)}</p>` : ''}
             ${
@@ -525,7 +527,7 @@ export function renderCertificationsView({ certifications, achievements }) {
             <span class="section-kicker">${escapeHtml(a.category || 'achievement')}</span>
             <h3 style="margin:0.25rem 0;">${escapeHtml(a.title)}</h3>
             ${a.organizer ? `<p style="margin:0 0 0.5rem;font-weight:600;color:var(--color-primary);">${escapeHtml(a.organizer)}</p>` : ''}
-            ${a.description ? `<p style="margin:0;color:var(--color-text-secondary);">${escapeHtml(a.description)}</p>` : ''}
+            ${a.description ? `<p class="${alignClass(a.description_align)}" style="margin:0;color:var(--color-text-secondary);">${escapeHtml(a.description)}</p>` : ''}
           </article>
         `
           )

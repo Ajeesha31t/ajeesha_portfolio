@@ -56,6 +56,25 @@ export async function apiPost(path, payload) {
 }
 
 export function renderDisplayName(fullName) {
-  const clean = escapeHtml(fullName || 'Ajeesha A');
-  return `${clean}<span class="accent-dot">.</span>`;
+  return escapeHtml(fullName || 'Ajeesha A');
+}
+
+const VALID_ALIGNS = new Set(['left', 'center', 'right', 'justify']);
+
+export function alignClass(align) {
+  const clean = typeof align === 'string' ? align.trim().toLowerCase() : '';
+  return `text-align-${VALID_ALIGNS.has(clean) ? clean : 'left'}`;
+}
+
+export function renderBrandLogoHtml(settings, fallbackName = 'Ajeesha A', variant = 'footer') {
+  const logoUrl = settings?.logo_url ? safeHref(settings.logo_url) : '';
+  if (!logoUrl) return '';
+  const w = Math.min(240, Math.max(16, Number(settings.logo_width || 40)));
+  const h = Math.min(160, Math.max(16, Number(settings.logo_height || 40)));
+  const maintain = settings.logo_maintain_aspect !== 'false';
+  const alt = escapeHtml(settings.logo_alt_text || `${fallbackName} logo`);
+  const style = maintain
+    ? `width:${w}px;height:auto;max-height:${h}px;`
+    : `width:${w}px;height:${h}px;`;
+  return `<img src="${escapeHtml(logoUrl)}" alt="${alt}" class="site-brand-logo site-brand-logo--${escapeHtml(variant)}" style="${style}" />`;
 }

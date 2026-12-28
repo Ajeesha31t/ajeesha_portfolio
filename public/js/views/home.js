@@ -1,4 +1,4 @@
-import { escapeHtml, safeHref } from '../utils.js';
+import { alignClass, escapeHtml, safeHref } from '../utils.js';
 
 export function renderDarkProjectCard(project) {
   const thumbHtml = project.thumbnail_url
@@ -41,7 +41,8 @@ export function renderHomeView({
     degreeRaw === 'M.Sc. Artificial Intelligence'
       ? 'M.Sc. Artificial<br />Intelligence'
       : escapeHtml(degreeRaw);
-  const displayName = fullName.endsWith('.') ? fullName : `${fullName}.`;
+  const displayName = fullName;
+  const taglineAlignCls = alignClass(profile?.tagline_align);
   const roleLabel = escapeHtml(profile?.homepage_title || 'AI & DATA SCIENCE');
   const roleFormatted = roleLabel === 'AI & DATA SCIENCE' ? 'AI &amp; Data Science' : roleLabel;
   const tagline = escapeHtml(profile?.tagline || 'Turning data into intelligence.');
@@ -176,7 +177,7 @@ export function renderHomeView({
         <div class="hero-callout hero-callout-left">
           <div class="callout-bar-row">
             <span class="callout-orange-bar" aria-hidden="true"></span>
-            <p class="callout-text">${tagline}</p>
+            <p class="callout-text ${taglineAlignCls}">${tagline}</p>
           </div>
           ${skillTagsHtml}
         </div>

@@ -1475,6 +1475,39 @@ main {
   100% { background-position: -200% 0; }
 }
 
+.site-brand-logo {
+  display: inline-block;
+  vertical-align: middle;
+  background: transparent;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.mobile-brand-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.text-align-left {
+  text-align: left;
+}
+
+.text-align-center {
+  text-align: center;
+}
+
+.text-align-right {
+  text-align: right;
+}
+
+.text-align-justify {
+  text-align: justify;
+  text-justify: inter-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
 .reveal-mask {
   overflow: hidden;
   display: block;

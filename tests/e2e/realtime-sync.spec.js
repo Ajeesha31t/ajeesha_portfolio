@@ -32,20 +32,20 @@ test.describe('Dual-Browser Real-Time Admin-to-Public Synchronization (Tests 01-
     // Open Homepage in Browser B (no manual reloads will be done for live sync!)
     await pub.goto('/', { waitUntil: 'networkidle' });
     await pub.locator('#skip-intro-btn').click().catch(() => {});
-    await expect(pub.locator('.hero-name-accent')).toContainText('Ajeesha A.');
+    await expect(pub.locator('.hero-name-accent')).toContainText('Ajeesha A');
 
     // TEST 01: Profile name update (live without reload)
     await admin.click('a[href="/admin/profile"]');
-    await admin.fill('#p-full-name', 'Ajeesha A. LiveTest');
+    await admin.fill('#p-full-name', 'Ajeesha A LiveTest');
     const t01 = Date.now();
     await admin.click('#profile-form button[type="submit"]');
-    await expect(pub.locator('.hero-name-accent')).toContainText('Ajeesha A. LiveTest.', { timeout: 8000 });
+    await expect(pub.locator('.hero-name-accent')).toContainText('Ajeesha A LiveTest', { timeout: 8000 });
     recordMetric('TEST 01', 'Profile name update', Date.now() - t01);
 
     // Restore original name
     await admin.fill('#p-full-name', 'Ajeesha A');
     await admin.click('#profile-form button[type="submit"]');
-    await expect(pub.locator('.hero-name-accent')).toContainText('Ajeesha A.', { timeout: 8000 });
+    await expect(pub.locator('.hero-name-accent')).toContainText('Ajeesha A', { timeout: 8000 });
 
     // TEST 02: Profile photo replacement
     await admin.click('a[href="/admin/media"]');
@@ -80,6 +80,7 @@ test.describe('Dual-Browser Real-Time Admin-to-Public Synchronization (Tests 01-
     await admin.click('a[href="/admin/media"]');
     await admin.locator('tr', { hasText: 'rt-avatar.png' }).locator('.del-media-btn').click();
     await admin.click('#confirm-ok-btn');
+    await expect(admin.locator('.admin-table')).not.toContainText('rt-avatar.png');
 
     // Navigate Browser B to /projects for Tests 03, 04, 05, 13
     await pub.goto('/projects', { waitUntil: 'networkidle' });

@@ -1,6 +1,6 @@
 import { errorJson, json, readJsonBody } from '../../lib/http.js';
 import { bumpContentVersion, getClientIp, logAudit, requireAdmin } from '../../lib/auth.js';
-import { parseJsonArray, sanitizeText, validatePublishStatus } from '../../lib/validation.js';
+import { normalizeAlign, parseJsonArray, sanitizeText, validatePublishStatus } from '../../lib/validation.js';
 
 export async function onRequestGet({ request, env }) {
   const auth = await requireAdmin(request, env);
@@ -45,8 +45,8 @@ export async function onRequestPost({ request, env }) {
   const res = await env.DB.prepare(
     `INSERT INTO experience (
       role_title, organization, mode, period, start_date, end_date, status_label,
-      responsibilities_json, publish_status, display_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      responsibilities_json, description_align, publish_status, display_order
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       roleTitle,
@@ -57,6 +57,7 @@ export async function onRequestPost({ request, env }) {
       sanitizeText(d.end_date, 50),
       sanitizeText(d.status_label, 100),
       JSON.stringify(responsibilities),
+      normalizeAlign(d.description_align),
       validatePublishStatus(d.publish_status, 'published'),
       Number(d.display_order || 0)
     )
@@ -98,7 +99,7 @@ export async function onRequestPut({ request, env }) {
   await env.DB.prepare(
     `UPDATE experience SET
       role_title = ?, organization = ?, mode = ?, period = ?, start_date = ?,
-      end_date = ?, status_label = ?, responsibilities_json = ?, publish_status = ?,
+      end_date = ?, status_label = ?, responsibilities_json = ?, description_align = ?, publish_status = ?,
       display_order = ?, updated_at = datetime('now')
      WHERE id = ?`
   )
@@ -111,6 +112,7 @@ export async function onRequestPut({ request, env }) {
       sanitizeText(d.end_date, 50),
       sanitizeText(d.status_label, 100),
       JSON.stringify(responsibilities),
+      normalizeAlign(d.description_align),
       validatePublishStatus(d.publish_status, 'published'),
       Number(d.display_order || 0),
       id

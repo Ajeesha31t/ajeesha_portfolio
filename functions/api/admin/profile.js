@@ -1,6 +1,6 @@
 import { errorJson, json, readJsonBody } from '../../lib/http.js';
 import { bumpContentVersion, getClientIp, logAudit, requireAdmin } from '../../lib/auth.js';
-import { isValidEmail, parseJsonArray, sanitizeText } from '../../lib/validation.js';
+import { isValidEmail, normalizeAlign, parseJsonArray, sanitizeText } from '../../lib/validation.js';
 
 export async function onRequestGet({ request, env }) {
   const auth = await requireAdmin(request, env);
@@ -44,6 +44,9 @@ export async function onRequestPut({ request, env }) {
   const phone = sanitizeText(d.phone, 40);
   const showPhone = d.show_phone ? 1 : 0;
   const portraitMediaId = d.portrait_media_id ? Number(d.portrait_media_id) : null;
+  const bioIntroAlign = normalizeAlign(d.bio_intro_align);
+  const careerObjectiveAlign = normalizeAlign(d.career_objective_align);
+  const taglineAlign = normalizeAlign(d.tagline_align);
 
   if (!fullName || !homepageTitle || !tagline) {
     return errorJson('Full name, homepage title, and tagline are required.', 400, 'VALIDATION_ERROR');
@@ -63,6 +66,7 @@ export async function onRequestPut({ request, env }) {
     `UPDATE profile SET
       full_name = ?, professional_title = ?, homepage_title = ?, tagline = ?,
       location = ?, availability = ?, bio_intro = ?, career_objective = ?,
+      bio_intro_align = ?, career_objective_align = ?, tagline_align = ?,
       core_strengths_json = ?, languages_json = ?, email = ?, phone = ?,
       show_phone = ?, portrait_media_id = ?, updated_at = datetime('now')
      WHERE id = 1`
@@ -76,6 +80,9 @@ export async function onRequestPut({ request, env }) {
       availability,
       bioIntro,
       careerObjective,
+      bioIntroAlign,
+      careerObjectiveAlign,
+      taglineAlign,
       JSON.stringify(strengths),
       JSON.stringify(languages),
       email,

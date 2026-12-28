@@ -1,6 +1,6 @@
 import { errorJson, json, readJsonBody } from '../../lib/http.js';
 import { bumpContentVersion, getClientIp, logAudit, requireAdmin } from '../../lib/auth.js';
-import { isValidHttpUrl, sanitizeText, validatePublishStatus } from '../../lib/validation.js';
+import { isValidHttpUrl, normalizeAlign, sanitizeText, validatePublishStatus } from '../../lib/validation.js';
 
 export async function onRequestGet({ request, env }) {
   const auth = await requireAdmin(request, env);
@@ -33,8 +33,8 @@ export async function onRequestPost({ request, env }) {
   const res = await env.DB.prepare(
     `INSERT INTO certifications (
       title, issuer, issue_date, credential_id, credential_url,
-      certificate_media_id, status_label, publish_status, display_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      certificate_media_id, status_label, description_align, publish_status, display_order
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       title,
@@ -44,6 +44,7 @@ export async function onRequestPost({ request, env }) {
       credentialUrl,
       d.certificate_media_id ? Number(d.certificate_media_id) : null,
       sanitizeText(d.status_label || 'Verified', 80),
+      normalizeAlign(d.description_align),
       validatePublishStatus(d.publish_status, 'draft'),
       Number(d.display_order || 0)
     )
@@ -84,7 +85,7 @@ export async function onRequestPut({ request, env }) {
   await env.DB.prepare(
     `UPDATE certifications SET
       title = ?, issuer = ?, issue_date = ?, credential_id = ?, credential_url = ?,
-      certificate_media_id = ?, status_label = ?, publish_status = ?, display_order = ?,
+      certificate_media_id = ?, status_label = ?, description_align = ?, publish_status = ?, display_order = ?,
       updated_at = datetime('now')
      WHERE id = ?`
   )
@@ -96,6 +97,7 @@ export async function onRequestPut({ request, env }) {
       credentialUrl,
       d.certificate_media_id ? Number(d.certificate_media_id) : null,
       sanitizeText(d.status_label || 'Verified', 80),
+      normalizeAlign(d.description_align),
       validatePublishStatus(d.publish_status, 'draft'),
       Number(d.display_order || 0),
       id
